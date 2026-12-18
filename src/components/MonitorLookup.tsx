@@ -44,8 +44,12 @@ import {
   saveCseConfig,
   searchDisplaySpecificationsViaGoogle,
   searchLocalMonitors,
+  smartSearchMonitors,
+  suggestSimilarMonitors,
+  autocompleteMonitors,
   WebDisplaySpecResult,
 } from '../services/displaySpecsSearch';
+import { describeMatch, parseQuery } from '../services/smartSearch';
 
 interface MonitorLookupProps {
   externalQuery: string;
@@ -138,10 +142,41 @@ export const MonitorLookup: React.FC<MonitorLookupProps> = ({
     return searchLocalMonitors('', 'ALL').length;
   }, [refreshTick]);
 
-  const results = useMemo(() => {
+  const smartResults = useMemo(() => {
     void refreshTick;
-    return searchLocalMonitors(query, brand);
+    return smartSearchMonitors(query, brand);
   }, [query, brand, refreshTick]);
+
+  const results = useMemo(() => smartResults.map((r) => r.monitor), [smartResults]);
+
+  const matchTypeById = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const r of smartResults) map.set(r.monitor.id, r.matchType);
+    return map;
+  }, [smartResults]);
+
+  const similarSuggestions = useMemo(() => {
+    void refreshTick;
+    return results.length === 0 && query.trim() ? suggestSimilarMonitors(query, 6) : [];
+  }, [results.length, query, refreshTick]);
+
+  const [inputFocused, setInputFocused] = useState(false);
+  const [activeSuggest, setActiveSuggest] = useState(-1);
+
+  const autoItems = useMemo(() => {
+    void refreshTick;
+    return query.trim() ? autocompleteMonitors(query, 8) : [];
+  }, [query, refreshTick]);
+
+  const parsedHint = useMemo(() => (query.trim() ? parseQuery(query) : null), [query]);
+
+  const pickSuggestion = (m: MonitorSpec) => {
+    setQuery(m.model);
+    setBrand('ALL');
+    setSelectedMonitor(m);
+    setInputFocused(false);
+    setActiveSuggest(-1);
+  };
 
   useEffect(() => {
     if (results.length > 0) {
@@ -508,10 +543,73 @@ export const MonitorLookup: React.FC<MonitorLookupProps> = ({
               <input
                 type="text"
                 value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder="Tìm theo mã màn hình, hãng hoặc mã cell tấm nền (VD: U2723QE, LM270WR9, PA279CRV, SW272U, EIZO, 5K, QD-OLED, HKC...)"
+                onChange={(e) => {
+                  setQuery(e.target.value);
+                  setActiveSuggest(-1);
+                }}
+                onFocus={() => setInputFocused(true)}
+                onBlur={() => setTimeout(() => setInputFocused(false), 150)}
+                onKeyDown={(e) => {
+                  if (!autoItems.length) return;
+                  if (e.key === 'ArrowDown') {
+                    e.preventDefault();
+                    setActiveSuggest((i) => Math.min(autoItems.length - 1, i + 1));
+                  } else if (e.key === 'ArrowUp') {
+                    e.preventDefault();
+                    setActiveSuggest((i) => Math.max(-1, i - 1));
+                  } else if (e.key === 'Enter') {
+                    const pick = autoItems[activeSuggest >= 0 ? activeSuggest : 0];
+                    if (pick) pickSuggestion(pick.monitor);
+                  } else if (e.key === 'Escape') {
+                    setInputFocused(false);
+                  }
+                }}
+                placeholder="Gõ thoải mái: dell u 2417, U2417H, 2417, asus pa278, lg 27up85, màn dell 27 inch, 4k oled, LM270WR9..."
                 className="w-full rounded-xl border border-zinc-700/80 bg-zinc-950 py-2.5 pl-10 pr-9 text-sm text-white placeholder-zinc-500 focus:border-cyan-500 focus:outline-none focus:ring-1 focus:ring-cyan-500"
               />
+
+              {/* Autocomplete dropdown */}
+              {inputFocused && autoItems.length > 0 && (
+                <div className="absolute left-0 right-0 top-full z-30 mt-1.5 overflow-hidden rounded-xl border border-zinc-700 bg-zinc-950 shadow-2xl shadow-black/60">
+                  <div className="flex items-center justify-between border-b border-zinc-800 px-3 py-1.5 text-[10px] uppercase tracking-wider text-zinc-500">
+                    <span>Gợi ý nhanh ({autoItems.length})</span>
+                    <span className="normal-case">↑ ↓ chọn • Enter mở</span>
+                  </div>
+                  {autoItems.map((r, i) => (
+                    <button
+                      key={r.monitor.id}
+                      type="button"
+                      onMouseDown={(e) => e.preventDefault()}
+                      onClick={() => pickSuggestion(r.monitor)}
+                      className={`flex w-full items-center justify-between gap-3 px-3 py-2 text-left text-xs transition ${
+                        i === activeSuggest ? 'bg-cyan-500/15' : 'hover:bg-zinc-900'
+                      }`}
+                    >
+                      <div className="min-w-0">
+                        <span className="font-mono text-[10px] font-semibold uppercase text-cyan-400">
+                          {r.monitor.brand}
+                        </span>{' '}
+                        <span className="font-semibold text-white">{r.monitor.model}</span>
+                        <div className="truncate text-[11px] text-zinc-500">
+                          {r.monitor.size}" • {r.monitor.panelType} • {r.monitor.resW}×{r.monitor.resH} •{' '}
+                          {r.monitor.year}
+                        </div>
+                      </div>
+                      <span
+                        className={`shrink-0 rounded px-1.5 py-0.5 text-[10px] ${
+                          r.matchType === 'fuzzy'
+                            ? 'bg-amber-500/15 text-amber-300'
+                            : r.matchType === 'exact' || r.matchType === 'model'
+                            ? 'bg-emerald-500/15 text-emerald-300'
+                            : 'bg-zinc-800 text-zinc-400'
+                        }`}
+                      >
+                        {describeMatch(r.matchType)}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              )}
               {query && (
                 <button
                   type="button"
@@ -550,6 +648,29 @@ export const MonitorLookup: React.FC<MonitorLookupProps> = ({
               </a>
             </div>
           </div>
+
+          {/* Smart query interpretation */}
+          {parsedHint && (parsedHint.brandKey || parsedHint.core || parsedHint.sizeHint) && (
+            <div className="mt-2.5 flex flex-wrap items-center gap-1.5 text-[11px] text-zinc-400">
+              <span>Hiểu là:</span>
+              {parsedHint.brandKey && (
+                <span className="rounded bg-cyan-500/15 px-1.5 py-0.5 font-mono text-cyan-300">
+                  Hãng: {parsedHint.brandKey}
+                </span>
+              )}
+              {parsedHint.core && (
+                <span className="rounded bg-fuchsia-500/15 px-1.5 py-0.5 font-mono text-fuchsia-300">
+                  Mã: {parsedHint.core}
+                </span>
+              )}
+              {parsedHint.sizeHint && (
+                <span className="rounded bg-amber-500/15 px-1.5 py-0.5 font-mono text-amber-300">
+                  Kích thước: ~{parsedHint.sizeHint}"
+                </span>
+              )}
+              <span className="text-zinc-600">• Không phân biệt hoa/thường, dấu cách, gạch ngang, có dấu/không dấu, tự sửa lỗi gõ nhẹ</span>
+            </div>
+          )}
 
           {/* Popular Brand pills */}
           <div className="mt-3.5 flex items-center gap-1.5 overflow-x-auto pb-1">
@@ -620,6 +741,11 @@ export const MonitorLookup: React.FC<MonitorLookupProps> = ({
                         )}
                       </div>
                       <h3 className="text-sm font-bold text-white">{item.model}</h3>
+                      {query.trim() && matchTypeById.get(item.id) === 'fuzzy' && (
+                        <span className="mt-0.5 inline-block rounded bg-amber-500/15 px-1.5 py-0.5 text-[10px] text-amber-300">
+                          Gần đúng (đã sửa lỗi gõ)
+                        </span>
+                      )}
                     </div>
                     <div className="flex flex-col items-end gap-1">
                       <span className="rounded-md bg-zinc-800 px-2 py-0.5 font-mono text-[11px] text-zinc-200">
@@ -651,6 +777,31 @@ export const MonitorLookup: React.FC<MonitorLookupProps> = ({
 
             {results.length === 0 && (
               <div className="rounded-2xl border border-dashed border-zinc-800 bg-zinc-900/40 p-6 text-center">
+                {similarSuggestions.length > 0 && (
+                  <div className="mb-5 text-left">
+                    <p className="text-xs font-semibold text-amber-300">
+                      Có phải bạn muốn tìm:
+                    </p>
+                    <div className="mt-2 flex flex-col gap-1.5">
+                      {similarSuggestions.map((m) => (
+                        <button
+                          key={m.id}
+                          type="button"
+                          onClick={() => pickSuggestion(m)}
+                          className="flex items-center justify-between rounded-lg border border-zinc-800 bg-zinc-950/80 px-3 py-2 text-left text-xs hover:border-cyan-500/50"
+                        >
+                          <span>
+                            <span className="font-mono text-[10px] uppercase text-cyan-400">{m.brand}</span>{' '}
+                            <strong className="text-white">{m.model}</strong>
+                          </span>
+                          <span className="text-[11px] text-zinc-500">
+                            {m.size}" • {m.year}
+                          </span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
                 <Monitor className="mx-auto h-8 w-8 text-zinc-600" />
                 <p className="mt-2 text-sm font-semibold text-zinc-200">
                   Mã "{query}" chưa có trong kho lưu trữ cục bộ

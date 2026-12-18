@@ -1,4 +1,7 @@
 import { CURATED_MONITORS, DISPLAY_SPECS_ALL_BRANDS, MonitorSpec } from '../data/monitors';
+import { smartSearch, suggestSimilar, autocomplete, SmartSearchResult } from './smartSearch';
+
+export type { SmartSearchResult };
 
 export interface WebDisplaySpecResult {
   title: string;
@@ -99,37 +102,32 @@ export function getBrandCounts(): Array<{ brand: string; count: number }> {
     .sort((a, b) => a.brand.localeCompare(b.brand));
 }
 
+let cachedAll: MonitorSpec[] | null = null;
+let cachedAllKey = '';
+
+function getStableAll(): MonitorSpec[] {
+  const key = localStorage.getItem(STORAGE_KEY_CUSTOM_MONITORS) || '';
+  if (!cachedAll || key !== cachedAllKey) {
+    cachedAll = getAllLocalMonitors();
+    cachedAllKey = key;
+  }
+  return cachedAll;
+}
+
+export function smartSearchMonitors(query: string, brandFilter = 'ALL'): SmartSearchResult[] {
+  return smartSearch(getStableAll(), query, brandFilter);
+}
+
 export function searchLocalMonitors(query: string, brandFilter = 'ALL'): MonitorSpec[] {
-  const all = getAllLocalMonitors();
-  const normalized = query.trim().toLowerCase();
+  return smartSearchMonitors(query, brandFilter).map((r) => r.monitor);
+}
 
-  return all.filter((m) => {
-    if (brandFilter !== 'ALL' && m.brand.toLowerCase() !== brandFilter.toLowerCase()) {
-      return false;
-    }
-    if (!normalized) return true;
+export function suggestSimilarMonitors(query: string, limit = 6): MonitorSpec[] {
+  return suggestSimilar(getStableAll(), query, limit);
+}
 
-    const haystack = [
-      m.brand,
-      m.series,
-      m.model,
-      m.fullName,
-      String(m.year),
-      m.panelType,
-      m.panelManufacturer,
-      m.panelModel,
-      m.backlight,
-      m.resolution,
-      m.resolutionLabel,
-      m.colorDepth,
-      ...m.aliases,
-    ]
-      .join(' ')
-      .toLowerCase();
-
-    const tokens = normalized.split(/\s+/).filter(Boolean);
-    return tokens.every((tok) => haystack.includes(tok));
-  });
+export function autocompleteMonitors(query: string, limit = 8): SmartSearchResult[] {
+  return autocomplete(getStableAll(), query, limit);
 }
 
 function inferSpecsFromText(title: string, snippet: string): WebDisplaySpecResult['extractedSpecs'] {
