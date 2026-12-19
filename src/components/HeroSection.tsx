@@ -1,5 +1,7 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Search, ShieldCheck, Cpu, Eye, ArrowRight, CheckCircle2 } from 'lucide-react';
+import { autocompleteMonitors } from '../services/displaySpecsSearch';
+import { describeMatch } from '../services/smartSearch';
 
 interface HeroSectionProps {
   onQuickSearch: (modelQuery: string) => void;
@@ -7,15 +9,26 @@ interface HeroSectionProps {
 
 export const HeroSection: React.FC<HeroSectionProps> = ({ onQuickSearch }) => {
   const [heroInput, setHeroInput] = useState('');
+  const [focused, setFocused] = useState(false);
+
+  const suggestions = useMemo(
+    () => (heroInput.trim() ? autocompleteMonitors(heroInput, 6) : []),
+    [heroInput]
+  );
+
+  const triggerLookup = (val: string) => {
+    setHeroInput(val);
+    setFocused(false);
+    onQuickSearch(val);
+    document.getElementById('tra-cuu-man-hinh')?.scrollIntoView({ behavior: 'smooth' });
+  };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    onQuickSearch(heroInput);
-    const el = document.getElementById('tra-cuu-man-hinh');
-    el?.scrollIntoView({ behavior: 'smooth' });
+    triggerLookup(heroInput);
   };
 
-  const quickExamples = ['U2723QE', 'PA278CV', '27UP850', 'SW272U', 'MacBook Pro', '27GP850'];
+  const quickExamples = ['dell u 2417', 'U2723QE', 'PA278CV', '27UP850', 'SW272U', 'MacBook Pro'];
 
   return (
     <section className="relative overflow-hidden border-b border-zinc-800/80 pt-12 pb-16 sm:pt-16 sm:pb-24">
@@ -45,15 +58,17 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ onQuickSearch }) => {
             Quản trị màu sắc (CMS) không phải cảm tính hay chiêu trò tiếp thị. Tra cứu thông số phần cứng màn hình của bạn, hiểu rõ vì sao ảnh sai màu giữa Photoshop – Zalo – Điện thoại và thiết lập quy trình chuẩn quốc tế.
           </p>
 
-          {/* Quick Monitor Search Bar */}
-          <form onSubmit={handleSubmit} className="mx-auto mt-8 max-w-2xl">
+          {/* Quick Monitor Search Bar with Smart Autocomplete */}
+          <form onSubmit={handleSubmit} className="relative mx-auto mt-8 max-w-2xl">
             <div className="relative flex items-center rounded-2xl border border-zinc-700/80 bg-zinc-900/90 p-1.5 shadow-2xl shadow-black/60 focus-within:border-cyan-500/70 focus-within:ring-2 focus-within:ring-cyan-500/20">
               <Search className="ml-3.5 h-5 w-5 shrink-0 text-zinc-400" />
               <input
                 type="text"
                 value={heroInput}
                 onChange={(e) => setHeroInput(e.target.value)}
-                placeholder="Nhập mã màn hình để check thông số tấm nền (VD: U2723QE, PA279CRV, 27UP850...)"
+                onFocus={() => setFocused(true)}
+                onBlur={() => setTimeout(() => setFocused(false), 160)}
+                placeholder="Gõ thoải mái: dell u 2417, 2723, asus pa 278, lg 4k, macbook pro..."
                 className="w-full bg-transparent px-3.5 py-2.5 text-sm sm:text-base text-white placeholder-zinc-500 focus:outline-none"
               />
               <button
@@ -65,17 +80,40 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ onQuickSearch }) => {
               </button>
             </div>
 
+            {focused && suggestions.length > 0 && (
+              <div className="absolute left-0 right-0 top-full z-40 mt-2 overflow-hidden rounded-2xl border border-zinc-700 bg-zinc-950/95 text-left shadow-2xl backdrop-blur-xl">
+                {suggestions.map((r) => (
+                  <button
+                    key={r.monitor.id}
+                    type="button"
+                    onMouseDown={(e) => e.preventDefault()}
+                    onClick={() => triggerLookup(r.monitor.model)}
+                    className="flex w-full items-center justify-between gap-3 border-b border-zinc-800/60 px-4 py-2.5 text-xs transition last:border-none hover:bg-zinc-900"
+                  >
+                    <div className="min-w-0">
+                      <span className="font-mono text-[10px] font-semibold uppercase text-cyan-400">
+                        {r.monitor.brand}
+                      </span>{' '}
+                      <span className="font-bold text-white">{r.monitor.model}</span>
+                      <span className="ml-2 text-zinc-400">
+                        ({r.monitor.size}" • {r.monitor.panelType} • {r.monitor.resW}×{r.monitor.resH})
+                      </span>
+                    </div>
+                    <span className="shrink-0 rounded bg-cyan-500/15 px-2 py-0.5 text-[10px] font-medium text-cyan-300">
+                      {describeMatch(r.matchType)}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            )}
+
             <div className="mt-3 flex flex-wrap items-center justify-center gap-2 text-xs text-zinc-400">
-              <span>Mã phổ biến:</span>
+              <span>Thử gõ nhanh:</span>
               {quickExamples.map((code) => (
                 <button
                   key={code}
                   type="button"
-                  onClick={() => {
-                    setHeroInput(code);
-                    onQuickSearch(code);
-                    document.getElementById('tra-cuu-man-hinh')?.scrollIntoView({ behavior: 'smooth' });
-                  }}
+                  onClick={() => triggerLookup(code)}
                   className="rounded-lg border border-zinc-800 bg-zinc-900/80 px-2.5 py-1 font-mono text-zinc-300 transition hover:border-cyan-500/50 hover:text-cyan-300"
                 >
                   {code}
