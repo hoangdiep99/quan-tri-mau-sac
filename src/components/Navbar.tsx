@@ -1,14 +1,15 @@
 import React, { useState } from 'react';
-import { Aperture, Menu, X, Monitor, BookOpen, AlertTriangle, Sliders, Sparkles } from 'lucide-react';
+import { Aperture, Menu, X, Monitor, BookOpen, AlertTriangle, Sliders, Sparkles, ScanEye } from 'lucide-react';
 
 export const Navbar: React.FC = () => {
   const [mobileOpen, setMobileOpen] = useState(false);
 
   const navItems = [
     { href: '#tra-cuu-man-hinh', label: 'Tra cứu Màn hình', icon: Monitor },
+    { href: '#test-man-hinh', label: 'Test Màn hình', icon: ScanEye },
     { href: '#ban-chat-mau-sac', label: 'Bản chất CMS', icon: BookOpen },
     { href: '#lam-tuong', label: '3 Lầm tưởng', icon: AlertTriangle },
-    { href: '#thuc-hanh-photoshop', label: 'Photoshop & ĐT', icon: Sliders },
+    { href: '#thuc-hanh-photoshop', label: 'Photoshop & Check Ảnh', icon: Sliders },
     { href: '#quy-trinh-can-mau', label: 'Quy trình Cân màu', icon: Sparkles },
   ];
 

@@ -6,6 +6,8 @@ import { ColorScienceSection } from './components/ColorScienceSection';
 import { MythsSection } from './components/MythsSection';
 import { PhotoshopGuideSection } from './components/PhotoshopGuideSection';
 import { CalibrationServiceSection } from './components/CalibrationServiceSection';
+import { MonitorTestLab } from './components/MonitorTestLab';
+import { BackToTopButton } from './components/BackToTopButton';
 import { Footer } from './components/Footer';
 
 /**
@@ -133,11 +135,13 @@ export function App() {
       <main>
         <HeroSection onQuickSearch={(q) => setQuickSearchQuery(q)} />
         <MonitorLookup externalQuery={quickSearchQuery} />
+        <MonitorTestLab />
         <ColorScienceSection />
         <MythsSection />
         <PhotoshopGuideSection />
         <CalibrationServiceSection />
       </main>
+      <BackToTopButton />
       <Footer />
     </div>
   );

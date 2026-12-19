@@ -14,11 +14,14 @@ export const Footer: React.FC = () => {
           <a href="#tra-cuu-man-hinh" className="hover:text-zinc-300">
             Tra cứu Màn hình
           </a>
+          <a href="#test-man-hinh" className="hover:text-zinc-300">
+            Test Màn hình
+          </a>
           <a href="#ban-chat-mau-sac" className="hover:text-zinc-300">
             Bản chất CMS
           </a>
           <a href="#thuc-hanh-photoshop" className="hover:text-zinc-300">
-            Hướng dẫn Photoshop
+            Photoshop & Check ICC
           </a>
           <a href="#quy-trinh-can-mau" className="hover:text-zinc-300">
             Quy trình DisplayCAL

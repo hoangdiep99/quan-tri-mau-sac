@@ -10,6 +10,7 @@ import {
   Share2,
   Keyboard,
 } from 'lucide-react';
+import { ImageProfileChecker } from './ImageProfileChecker';
 
 export const PhotoshopGuideSection: React.FC = () => {
   const [workflowTab, setWorkflowTab] = useState<'social' | 'hybrid'>('social');
@@ -265,6 +266,9 @@ export const PhotoshopGuideSection: React.FC = () => {
             </div>
           )}
         </div>
+
+        {/* Interactive Client-Side ICC Profile Inspector */}
+        <ImageProfileChecker />
 
         {/* Phone Color Troubleshooting */}
         <div className="mt-10 grid grid-cols-1 gap-6 lg:grid-cols-2">

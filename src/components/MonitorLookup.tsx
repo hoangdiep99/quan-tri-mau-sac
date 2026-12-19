@@ -22,8 +22,13 @@ import {
   ClipboardPaste,
   ChevronDown,
   ChevronUp,
+  Scale,
+  Link2,
+  Check,
+  Wrench,
 } from 'lucide-react';
 import { buildMonitor, MonitorSpec } from '../data/monitors';
+import { MonitorCompareBar, MonitorCompareModal } from './MonitorCompareModal';
 import {
   DEFAULT_RSS_ITEMS,
   getSavedRssItems,
@@ -87,6 +92,24 @@ export const MonitorLookup: React.FC<MonitorLookupProps> = ({
   const [refreshTick, setRefreshTick] = useState(0);
   const [showAllBrandsDir, setShowAllBrandsDir] = useState(false);
   const [showFullSpecTable, setShowFullSpecTable] = useState(true);
+  const [showToolsDropdown, setShowToolsDropdown] = useState(false);
+  const [copiedLink, setCopiedLink] = useState(false);
+
+  // Side-by-side comparison state (max 3)
+  const [compareList, setCompareList] = useState<MonitorSpec[]>([]);
+  const [showCompareModal, setShowCompareModal] = useState(false);
+
+  const toggleCompare = (m: MonitorSpec) => {
+    setCompareList((prev) => {
+      if (prev.some((x) => x.id === m.id)) {
+        return prev.filter((x) => x.id !== m.id);
+      }
+      if (prev.length >= 3) {
+        return [...prev.slice(1), m];
+      }
+      return [...prev, m];
+    });
+  };
 
   // RSS & Smart Import states
   const [rssItems, setRssItems] = useState<RssNewsItem[]>(() => getSavedRssItems());
@@ -174,6 +197,44 @@ export const MonitorLookup: React.FC<MonitorLookupProps> = ({
     setSelectedMonitor(m);
     setInputFocused(false);
     setActiveSuggest(-1);
+  };
+
+  // Read ?model= or ?q= from URL on first load
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const modelParam = params.get('model');
+    const qParam = params.get('q');
+    if (modelParam) {
+      const all = searchLocalMonitors('', 'ALL');
+      const found = all.find((m) => m.id === modelParam);
+      if (found) {
+        setQuery(found.model);
+        setSelectedMonitor(found);
+        setTimeout(() => {
+          document.getElementById('tra-cuu-man-hinh')?.scrollIntoView({ behavior: 'smooth' });
+        }, 120);
+        return;
+      }
+      setQuery(modelParam.replace(/-/g, ' '));
+    } else if (qParam) {
+      setQuery(qParam);
+    }
+  }, []);
+
+  const selectAndSyncUrl = (m: MonitorSpec) => {
+    setSelectedMonitor(m);
+    const url = new URL(window.location.href);
+    url.searchParams.set('model', m.id);
+    window.history.replaceState({}, '', url.toString());
+  };
+
+  const handleCopyShareLink = (m: MonitorSpec) => {
+    const url = new URL(window.location.href);
+    url.searchParams.set('model', m.id);
+    url.hash = 'tra-cuu-man-hinh';
+    navigator.clipboard.writeText(url.toString());
+    setCopiedLink(true);
+    setTimeout(() => setCopiedLink(false), 2400);
   };
 
   useEffect(() => {
@@ -364,31 +425,51 @@ export const MonitorLookup: React.FC<MonitorLookupProps> = ({
               <span>Tin tấm nền RSS ({rssItems.length})</span>
             </button>
 
-            <button
-              type="button"
-              onClick={() => {
-                setImportNotice(null);
-                setShowSmartImportModal(true);
-              }}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-zinc-700 bg-zinc-900 px-3.5 py-2 text-xs font-medium text-zinc-200 transition hover:border-cyan-500/50 hover:text-white"
-            >
-              <Plus className="h-3.5 w-3.5 text-emerald-400" />
-              <span>Dán DisplaySpecs / RSS</span>
-            </button>
+            {/* Compact Advanced Data Tools Dropdown */}
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => setShowToolsDropdown((v) => !v)}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-zinc-800 bg-zinc-900/70 px-3 py-2 text-xs font-medium text-zinc-300 transition hover:border-zinc-700 hover:text-white"
+              >
+                <Wrench className="h-3.5 w-3.5 text-zinc-400" />
+                <span>Bổ sung dữ liệu</span>
+                <ChevronDown className="h-3.5 w-3.5 text-zinc-500" />
+              </button>
 
-            <button
-              type="button"
-              onClick={() => setShowApiModal(true)}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-zinc-700 bg-zinc-900 px-3 py-2 text-xs font-medium text-zinc-200 transition hover:border-cyan-500/50 hover:text-white"
-            >
-              <Settings className="h-3.5 w-3.5 text-zinc-400" />
-              <span>
-                API{' '}
-                {cseConfig.apiKey && cseConfig.cx ? (
-                  <span className="text-emerald-400">●</span>
-                ) : null}
-              </span>
-            </button>
+              {showToolsDropdown && (
+                <div className="absolute right-0 top-full z-30 mt-1.5 w-56 overflow-hidden rounded-xl border border-zinc-700 bg-zinc-950 p-1 shadow-2xl">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowToolsDropdown(false);
+                      setImportNotice(null);
+                      setShowSmartImportModal(true);
+                    }}
+                    className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs text-zinc-200 hover:bg-zinc-900"
+                  >
+                    <Plus className="h-3.5 w-3.5 text-emerald-400" />
+                    <span>Dán trang DisplaySpecs / RSS</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowToolsDropdown(false);
+                      setShowApiModal(true);
+                    }}
+                    className="flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-xs text-zinc-200 hover:bg-zinc-900"
+                  >
+                    <span className="flex items-center gap-2">
+                      <Settings className="h-3.5 w-3.5 text-zinc-400" />
+                      <span>Cấu hình Google CSE API</span>
+                    </span>
+                    {cseConfig.apiKey && cseConfig.cx ? (
+                      <span className="text-[10px] text-emerald-400">● Đã bật</span>
+                    ) : null}
+                  </button>
+                </div>
+              )}
+            </div>
           </div>
         </div>
 
@@ -717,12 +798,17 @@ export const MonitorLookup: React.FC<MonitorLookupProps> = ({
 
             {results.map((item) => {
               const active = selectedMonitor?.id === item.id;
+              const inCompare = compareList.some((x) => x.id === item.id);
               return (
-                <button
+                <div
                   key={item.id}
-                  type="button"
-                  onClick={() => setSelectedMonitor(item)}
-                  className={`w-full rounded-xl border p-3.5 text-left transition ${
+                  onClick={() => selectAndSyncUrl(item)}
+                  role="button"
+                  tabIndex={0}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') selectAndSyncUrl(item);
+                  }}
+                  className={`cursor-pointer w-full rounded-xl border p-3.5 text-left transition ${
                     active
                       ? 'border-cyan-500/70 bg-cyan-500/10 shadow-lg shadow-cyan-500/5'
                       : 'border-zinc-800/90 bg-zinc-900/40 hover:border-zinc-700 hover:bg-zinc-900/80'
@@ -749,7 +835,20 @@ export const MonitorLookup: React.FC<MonitorLookupProps> = ({
                       <span className="rounded-md bg-zinc-800 px-2 py-0.5 font-mono text-[11px] text-zinc-200">
                         {item.size}"
                       </span>
-                      <span className="font-mono text-[10px] text-zinc-500">{item.year}</span>
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          toggleCompare(item);
+                        }}
+                        className={`rounded px-1.5 py-0.5 text-[10px] font-medium transition ${
+                          inCompare
+                            ? 'bg-cyan-500 text-zinc-950 font-bold'
+                            : 'border border-zinc-700 bg-zinc-950 text-zinc-400 hover:border-cyan-500/50 hover:text-cyan-300'
+                        }`}
+                      >
+                        {inCompare ? '✓ So sánh' : '+ So sánh'}
+                      </button>
                     </div>
                   </div>
 
@@ -769,7 +868,7 @@ export const MonitorLookup: React.FC<MonitorLookupProps> = ({
                       </span>
                     )}
                   </div>
-                </button>
+                </div>
               );
             })}
 
@@ -874,15 +973,52 @@ export const MonitorLookup: React.FC<MonitorLookupProps> = ({
                     </div>
                   </div>
 
-                  <a
-                    href={getDisplaySpecsDirectSearchUrl(selectedMonitor.displaySpecsQuery)}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-zinc-700 bg-zinc-950 px-3 py-2 text-xs font-medium text-zinc-300 transition hover:border-cyan-500/50 hover:text-cyan-300"
-                  >
-                    <span>Trang gốc DisplaySpecs</span>
-                    <ExternalLink className="h-3.5 w-3.5" />
-                  </a>
+                  <div className="flex flex-wrap items-center gap-2 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => toggleCompare(selectedMonitor)}
+                      className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-medium transition ${
+                        compareList.some((x) => x.id === selectedMonitor.id)
+                          ? 'border-cyan-500 bg-cyan-500/15 text-cyan-300 font-semibold'
+                          : 'border-zinc-700 bg-zinc-950 text-zinc-300 hover:border-cyan-500/50 hover:text-cyan-300'
+                      }`}
+                    >
+                      <Scale className="h-3.5 w-3.5" />
+                      <span>
+                        {compareList.some((x) => x.id === selectedMonitor.id)
+                          ? 'Đã thêm so sánh'
+                          : 'So sánh'}
+                      </span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => handleCopyShareLink(selectedMonitor)}
+                      className="inline-flex items-center gap-1.5 rounded-xl border border-zinc-700 bg-zinc-950 px-3 py-2 text-xs font-medium text-zinc-300 transition hover:border-emerald-500/50 hover:text-emerald-300"
+                    >
+                      {copiedLink ? (
+                        <>
+                          <Check className="h-3.5 w-3.5 text-emerald-400" />
+                          <span className="text-emerald-300">Đã copy link!</span>
+                        </>
+                      ) : (
+                        <>
+                          <Link2 className="h-3.5 w-3.5" />
+                          <span>Copy link màn này</span>
+                        </>
+                      )}
+                    </button>
+
+                    <a
+                      href={getDisplaySpecsDirectSearchUrl(selectedMonitor.displaySpecsQuery)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 rounded-xl border border-zinc-700 bg-zinc-950 px-3 py-2 text-xs font-medium text-zinc-300 transition hover:border-cyan-500/50 hover:text-cyan-300"
+                    >
+                      <span>DisplaySpecs</span>
+                      <ExternalLink className="h-3.5 w-3.5" />
+                    </a>
+                  </div>
                 </div>
 
                 {/* DisplaySpecifications Top Summary Digest (Matching Image 2) */}
@@ -1742,6 +1878,26 @@ export const MonitorLookup: React.FC<MonitorLookupProps> = ({
             </form>
           </div>
         </div>
+      )}
+      {/* Floating Compare Bar & Side-by-Side Comparison Modal */}
+      <MonitorCompareBar
+        items={compareList}
+        onOpenCompare={() => setShowCompareModal(true)}
+        onRemove={(id) => setCompareList((prev) => prev.filter((x) => x.id !== id))}
+        onClear={() => setCompareList([])}
+      />
+      {showCompareModal && (
+        <MonitorCompareModal
+          items={compareList}
+          onClose={() => setShowCompareModal(false)}
+          onRemove={(id) => {
+            setCompareList((prev) => {
+              const next = prev.filter((x) => x.id !== id);
+              if (next.length === 0) setShowCompareModal(false);
+              return next;
+            });
+          }}
+        />
       )}
     </section>
   );
