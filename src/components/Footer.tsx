@@ -20,8 +20,8 @@ export const Footer: React.FC = () => {
           <a href="#thuc-hanh-photoshop" className="hover:text-zinc-300">
             Hướng dẫn Photoshop
           </a>
-          <a href="#dich-vu-can-mau" className="hover:text-zinc-300">
-            Cân màu DisplayCAL
+          <a href="#quy-trinh-can-mau" className="hover:text-zinc-300">
+            Quy trình DisplayCAL
           </a>
         </div>
       </div>

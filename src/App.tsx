@@ -10,21 +10,17 @@ import { Footer } from './components/Footer';
 
 export function App() {
   const [quickSearchQuery, setQuickSearchQuery] = useState('');
-  const [bookingMonitor, setBookingMonitor] = useState('');
 
   return (
     <div className="min-h-screen bg-zinc-950 text-zinc-100">
       <Navbar />
       <main>
         <HeroSection onQuickSearch={(q) => setQuickSearchQuery(q)} />
-        <MonitorLookup
-          externalQuery={quickSearchQuery}
-          onSelectForBooking={(modelName) => setBookingMonitor(modelName)}
-        />
+        <MonitorLookup externalQuery={quickSearchQuery} />
         <ColorScienceSection />
         <MythsSection />
         <PhotoshopGuideSection />
-        <CalibrationServiceSection prefilledMonitor={bookingMonitor} />
+        <CalibrationServiceSection />
       </main>
       <Footer />
     </div>

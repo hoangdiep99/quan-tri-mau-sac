@@ -9,7 +9,7 @@ export const Navbar: React.FC = () => {
     { href: '#ban-chat-mau-sac', label: 'Bản chất CMS', icon: BookOpen },
     { href: '#lam-tuong', label: '3 Lầm tưởng', icon: AlertTriangle },
     { href: '#thuc-hanh-photoshop', label: 'Photoshop & ĐT', icon: Sliders },
-    { href: '#dich-vu-can-mau', label: 'Quy trình Cân màu', icon: Sparkles },
+    { href: '#quy-trinh-can-mau', label: 'Quy trình Cân màu', icon: Sparkles },
   ];
 
   return (
@@ -29,7 +29,7 @@ export const Navbar: React.FC = () => {
               </span>
             </div>
             <p className="text-[11px] text-zinc-400 hidden sm:block">
-              Quản trị Màu sắc & Cân chỉnh Màn hình Chuẩn Quốc Tế
+              Cẩm Nang Quản Trị Màu Sắc & Thông Số Tấm Nền Màn Hình
             </p>
           </div>
         </a>
@@ -49,16 +49,6 @@ export const Navbar: React.FC = () => {
             );
           })}
         </nav>
-
-        <div className="hidden sm:flex items-center gap-3">
-          <a
-            href="#dat-lich-can-mau"
-            className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 px-4 py-2 text-sm font-semibold text-white shadow-lg shadow-cyan-500/20 transition hover:from-cyan-400 hover:to-blue-500"
-          >
-            <span>Đặt lịch cân màu</span>
-            <span className="rounded-md bg-black/25 px-1.5 py-0.5 font-mono text-xs">250k</span>
-          </a>
-        </div>
 
         <button
           type="button"
@@ -87,13 +77,6 @@ export const Navbar: React.FC = () => {
                 </a>
               );
             })}
-            <a
-              href="#dat-lich-can-mau"
-              onClick={() => setMobileOpen(false)}
-              className="mt-2 flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 px-4 py-2.5 text-sm font-semibold text-white"
-            >
-              Đặt lịch cân màn hình tận nơi (250k–300k)
-            </a>
           </div>
         </div>
       )}

@@ -53,7 +53,6 @@ import { describeMatch, parseQuery } from '../services/smartSearch';
 
 interface MonitorLookupProps {
   externalQuery: string;
-  onSelectForBooking: (modelName: string) => void;
 }
 
 const POPULAR_BRANDS = [
@@ -81,7 +80,6 @@ const POPULAR_BRANDS = [
 
 export const MonitorLookup: React.FC<MonitorLookupProps> = ({
   externalQuery,
-  onSelectForBooking,
 }) => {
   const [query, setQuery] = useState('');
   const [brand, setBrand] = useState('ALL');
@@ -1095,21 +1093,15 @@ export const MonitorLookup: React.FC<MonitorLookupProps> = ({
 
                   <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-cyan-500/20 pt-4">
                     <span className="text-xs text-zinc-400">
-                      Thiết bị đo chuẩn: <strong className="text-zinc-200">i1 Display Pro / ColorChecker Display Pro</strong>
+                      Thiết bị đo tham chiếu: <strong className="text-zinc-200">i1 Display Pro / ColorChecker Display Pro</strong>
                     </span>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        onSelectForBooking(`${selectedMonitor.brand} ${selectedMonitor.model}`);
-                        document
-                          .getElementById('dat-lich-can-mau')
-                          ?.scrollIntoView({ behavior: 'smooth' });
-                      }}
-                      className="inline-flex items-center gap-2 rounded-xl bg-cyan-500 px-4 py-2 text-xs font-bold text-zinc-950 transition hover:bg-cyan-400"
+                    <a
+                      href="#quy-trinh-can-mau"
+                      className="inline-flex items-center gap-1.5 rounded-xl border border-cyan-500/40 bg-cyan-500/10 px-3.5 py-1.5 text-xs font-semibold text-cyan-300 transition hover:bg-cyan-500/20"
                     >
-                      <CheckCircle2 className="h-4 w-4" />
-                      <span>Đặt lịch cân mẫu {selectedMonitor.model} tận nơi</span>
-                    </button>
+                      <CheckCircle2 className="h-3.5 w-3.5" />
+                      <span>Xem quy trình kỹ thuật 5 bước DisplayCAL</span>
+                    </a>
                   </div>
                 </div>
 

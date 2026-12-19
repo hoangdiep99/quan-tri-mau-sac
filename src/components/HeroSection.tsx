@@ -157,7 +157,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ onQuickSearch }) => {
             </a>
 
             <a
-              href="#dich-vu-can-mau"
+              href="#quy-trinh-can-mau"
               className="group rounded-2xl border border-zinc-800/90 bg-zinc-900/50 p-5 transition hover:border-fuchsia-500/40 hover:bg-zinc-900/90"
             >
               <div className="flex items-center justify-between">
@@ -166,9 +166,9 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ onQuickSearch }) => {
                 </span>
                 <span className="font-mono text-xs text-zinc-500 group-hover:text-fuchsia-400">DISPLAYCAL →</span>
               </div>
-              <h3 className="mt-3.5 text-sm font-bold text-white">Cân màu tận nơi X-Rite & DisplayCAL</h3>
+              <h3 className="mt-3.5 text-sm font-bold text-white">Quy trình Hiệu chuẩn X-Rite & DisplayCAL</h3>
               <p className="mt-1 text-xs text-zinc-400 leading-relaxed">
-                Quy trình 5 bước đo 175–1000 patch bằng i1 Display Pro / ColorChecker Display Pro kèm file Correction chuẩn từng loại tấm nền.
+                Quy trình kỹ thuật 5 bước đo 175–1000 patch bằng i1 Display Pro / ColorChecker Display Pro kèm file Correction chuẩn từng loại tấm nền.
               </p>
             </a>
           </div>
